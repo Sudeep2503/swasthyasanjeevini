@@ -1,1 +1,1 @@
-"""Middleware package for request processing and error handling."""
+"""Middleware package for request processing, validation, security, and observability."""

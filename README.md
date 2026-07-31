@@ -24,7 +24,18 @@ This project provides a production-oriented Flask backend architecture for the M
 python app.py
 ```
 
-## Notes
+## API platform improvements
 
-- No business logic has been implemented yet.
-- The architecture is ready for future modules such as clinical reasoning, doctor recommendations, appointments, health memory, emergency intelligence, doctor brief generation, and QR health passports.
+- Versioned API prefix: /api/v1
+- Swagger UI: /docs
+- Health endpoints: /health, /ready, /live
+- Standardized success/error envelopes with timestamp and request_id
+- Security headers and request validation middleware
+- Developer docs and example payloads in the docs/ folder
+
+## API docs
+
+- OpenAPI spec: [docs/openapi.yaml](docs/openapi.yaml)
+- Postman collection: [docs/postman_collection.json](docs/postman_collection.json)
+- Environment example: [docs/environment.example.json](docs/environment.example.json)
+- API examples: [docs/api_examples.md](docs/api_examples.md)

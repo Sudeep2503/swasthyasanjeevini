@@ -18,6 +18,7 @@ load_dotenv(BASE_DIR / ".env")
 class Config:
     """Base configuration shared across environments."""
 
+    ENV = os.getenv("FLASK_ENV", "development")
     SECRET_KEY = os.getenv("SECRET_KEY", "change-this-secret")
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-this-jwt-secret")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=1)
@@ -41,3 +42,26 @@ class Config:
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024
 
     CORS_ORIGINS = os.getenv("CORS_ORIGINS", "*")
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "True").lower() in {"1", "true", "yes", "on"}
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    PREFERRED_URL_SCHEME = "https" if os.getenv("HTTPS_ENABLED", "False").lower() in {"1", "true", "yes", "on"} else "http"
+    API_VERSION_PREFIX = "/api/v1"
+    SWAGGER_URL = "/docs"
+    SWAGGER_TEMPLATE_FILE = str(BASE_DIR / "docs" / "openapi.yaml")
+    RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "False").lower() in {"1", "true", "yes", "on"}
+
+
+class DevelopmentConfig(Config):
+    DEBUG = True
+
+
+class TestingConfig(Config):
+    TESTING = True
+    DEBUG = False
+    SQLALCHEMY_DATABASE_URI = os.getenv("TEST_DATABASE_URL", "sqlite:///:memory:")
+
+
+class ProductionConfig(Config):
+    DEBUG = False
+    ENV = "production"

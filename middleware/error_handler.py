@@ -30,6 +30,18 @@ def register_error_handlers(app):
     def handle_method_not_allowed(error):
         return error_response("Method not allowed", status=405)
 
+    @app.errorhandler(409)
+    def handle_conflict(error):
+        return error_response("Conflict", status=409)
+
+    @app.errorhandler(422)
+    def handle_unprocessable_entity(error):
+        return error_response("Unprocessable entity", status=422)
+
+    @app.errorhandler(429)
+    def handle_too_many_requests(error):
+        return error_response("Too many requests", status=429)
+
     @app.errorhandler(500)
     def handle_internal_server_error(error):
         app.logger.exception("Unhandled server error")

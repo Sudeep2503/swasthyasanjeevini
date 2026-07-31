@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info:
+  title: MediPilot AI API
+  version: 1.0.0
+  description: Production-ready API platform for MediPilot AI healthcare workflows.
+servers:
+  - url: http://localhost:5000/api/v1
+    description: Local development server
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Returns API platform health and component status.
+      responses:
+        '200':
+          description: Health status returned.
+  /ready:
+    get:
+      summary: Readiness probe
+      description: Returns readiness status for deployment checks.
+      responses:
+        '200':
+          description: Ready.
+  /live:
+    get:
+      summary: Liveness probe
+      description: Returns liveness status for deployment checks.
+      responses:
+        '200':
+          description: Live.
