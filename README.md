@@ -39,3 +39,7 @@ python app.py
 - Postman collection: [docs/postman_collection.json](docs/postman_collection.json)
 - Environment example: [docs/environment.example.json](docs/environment.example.json)
 - API examples: [docs/api_examples.md](docs/api_examples.md)
+
+## Symptom analyzer fallback
+
+The symptom analyzer now uses a local rule-based fallback when the configured AI provider is unavailable, so users still receive suggestions instead of a server error.

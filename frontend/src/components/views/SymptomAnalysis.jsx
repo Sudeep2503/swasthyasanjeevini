@@ -8,29 +8,104 @@ const SymptomAnalysis = ({ setActiveView }) => {
   ]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [hasResult, setHasResult] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState(null);
 
-  const handleSend = () => {
+  const isGreetingMessage = (text) => {
+    const normalized = text.trim().toLowerCase();
+    const greetings = [
+      'hi',
+      'hello',
+      'hey',
+      'hiya',
+      'good morning',
+      'good afternoon',
+      'good evening',
+      'greetings',
+    ];
+
+    return greetings.some((greeting) => {
+      return normalized === greeting || normalized.startsWith(`${greeting} `);
+    }) && normalized.split(' ').length <= 3;
+  };
+
+  const handleSend = async () => {
     if (!inputText.trim()) return;
     
     // Add user message
-    const newUserMsg = { id: Date.now(), sender: 'user', text: inputText };
+    const userText = inputText;
+    const newUserMsg = { id: Date.now(), sender: 'user', text: userText };
     setMessages(prev => [...prev, newUserMsg]);
     setInputText('');
+
+    if (isGreetingMessage(userText)) {
+      setMessages(prev => [...prev, {
+        id: Date.now(),
+        sender: 'ai',
+        text: 'Hi there! I’m Nexus AI. Tell me how you are feeling or describe any symptoms you have, and I’ll help you analyze them.',
+      }] );
+      setHasResult(false);
+      return;
+    }
     
     // Start Analysis
     setIsAnalyzing(true);
     setHasResult(false);
+    setAnalysisResult(null);
     
-    // Simulate AI thinking and API response
-    setTimeout(() => {
-      setIsAnalyzing(false);
-      setHasResult(true);
+    try {
+      const response = await fetch('http://localhost:5000/api/v1/ai/analyze', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          symptoms: [userText],
+          duration: "recently",
+          pain_level: 5
+        }),
+      });
+
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        setAnalysisResult(data.data);
+        setMessages(prev => [...prev, { 
+          id: Date.now(), 
+          sender: 'ai', 
+          text: data.data.explanation || 'I have analyzed your symptoms. It appears there are a few potential conditions. Please review the clinical analysis panel on the right for more details, and consider booking an appointment with a specialist.' 
+        }]);
+      } else {
+        setMessages(prev => [...prev, { 
+          id: Date.now(), 
+          sender: 'ai', 
+          text: 'I encountered an error analyzing your symptoms. Please try again later.' 
+        }]);
+      }
+    } catch (error) {
+      console.error("Error calling analyze API:", error);
       setMessages(prev => [...prev, { 
         id: Date.now(), 
         sender: 'ai', 
-        text: 'I have analyzed your symptoms. It appears there are a few potential conditions. Please review the clinical analysis panel on the right for more details, and consider booking an appointment with a specialist.' 
+        text: 'I encountered a network error connecting to the clinical reasoning engine. Please make sure the backend is running.' 
       }]);
-    }, 2500);
+    } finally {
+      setIsAnalyzing(false);
+      setHasResult(true);
+    }
+  };
+
+  const getRiskColor = (level) => {
+    const l = (level || '').toLowerCase();
+    if (l === 'high' || l === 'critical') return 'text-red-600';
+    if (l === 'medium' || l === 'moderate') return 'text-orange-600';
+    return 'text-green-600';
+  };
+
+  const getRiskBg = (level) => {
+    const l = (level || '').toLowerCase();
+    if (l === 'high' || l === 'critical') return 'bg-red-50 border-red-200';
+    if (l === 'medium' || l === 'moderate') return 'bg-orange-50 border-orange-200';
+    return 'bg-green-50 border-green-200';
   };
 
   return (
@@ -148,7 +223,7 @@ const SymptomAnalysis = ({ setActiveView }) => {
         )}
 
         {/* Results Panel */}
-        {hasResult && (
+        {(hasResult && analysisResult) && (
           <div className="bg-white rounded-xl border border-nexus-border shadow-sm p-6 flex flex-col h-full animate-in slide-in-from-right-4 duration-500">
             <h2 className="text-lg font-bold text-nexus-textNavy mb-6 flex items-center gap-2">
               <div className="bg-nexus-softBlue p-1.5 rounded-lg">
@@ -158,13 +233,17 @@ const SymptomAnalysis = ({ setActiveView }) => {
             </h2>
             
             {/* Risk Level */}
-            <div className="bg-orange-50 border border-orange-200 rounded-xl p-5 mb-6 flex items-start gap-4 shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-orange-200/50 rounded-full blur-2xl -mr-10 -mt-10"></div>
-              <ShieldAlert className="w-7 h-7 text-orange-500 shrink-0 mt-1 relative z-10" />
+            <div className={`border rounded-xl p-5 mb-6 flex items-start gap-4 shadow-sm relative overflow-hidden ${getRiskBg(analysisResult.risk_level)}`}>
+              <div className="absolute top-0 right-0 w-24 h-24 bg-white/40 rounded-full blur-2xl -mr-10 -mt-10"></div>
+              <ShieldAlert className={`w-7 h-7 shrink-0 mt-1 relative z-10 ${getRiskColor(analysisResult.risk_level)}`} />
               <div className="relative z-10">
-                <p className="text-[11px] font-bold text-orange-800/70 uppercase tracking-widest mb-1">Risk Level</p>
-                <p className="text-xl font-black text-orange-600 leading-none mb-2">Medium</p>
-                <p className="text-xs text-orange-800/80 font-medium leading-relaxed">Symptoms require medical evaluation but are not immediately life-threatening.</p>
+                <p className="text-[11px] font-bold text-gray-600 uppercase tracking-widest mb-1">Risk Level</p>
+                <p className={`text-xl font-black leading-none mb-2 capitalize ${getRiskColor(analysisResult.risk_level)}`}>
+                  {analysisResult.risk_level || 'Unknown'}
+                </p>
+                <p className="text-xs text-gray-700 font-medium leading-relaxed">
+                  {analysisResult.emergency_detected ? 'Emergency situation detected. Please seek immediate medical attention.' : 'Review conditions below for further details.'}
+                </p>
               </div>
             </div>
 
@@ -175,27 +254,17 @@ const SymptomAnalysis = ({ setActiveView }) => {
                 <span className="text-[10px] bg-gray-100 text-gray-500 px-2 py-1 rounded-md font-bold tracking-wide uppercase">(AI is not a diagnosis)</span>
               </div>
               <ul className="space-y-3">
-                <li className="flex items-start gap-3 p-3.5 bg-white rounded-xl border border-nexus-border shadow-sm hover:border-nexus-blue/30 transition-colors">
-                  <div className="w-2 h-2 rounded-full bg-nexus-blue mt-1.5 shrink-0 shadow-[0_0_8px_rgba(37,99,235,0.5)]"></div>
-                  <div>
-                    <p className="text-sm font-bold text-nexus-textNavy">Acid Reflux (GERD)</p>
-                    <p className="text-xs text-nexus-textSlate mt-1 leading-relaxed">High probability based on described chest discomfort after meals.</p>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3 p-3.5 bg-nexus-bg/50 rounded-xl border border-transparent">
-                  <div className="w-2 h-2 rounded-full bg-gray-300 mt-1.5 shrink-0"></div>
-                  <div>
-                    <p className="text-sm font-bold text-nexus-textNavy text-gray-700">Anxiety / Panic Attack</p>
-                    <p className="text-xs text-nexus-textSlate mt-1 leading-relaxed">Commonly presents with sharp chest pains and shortness of breath.</p>
-                  </div>
-                </li>
-                <li className="flex items-start gap-3 p-3.5 bg-nexus-bg/50 rounded-xl border border-transparent">
-                  <div className="w-2 h-2 rounded-full bg-gray-300 mt-1.5 shrink-0"></div>
-                  <div>
-                    <p className="text-sm font-bold text-nexus-textNavy text-gray-700">Angina</p>
-                    <p className="text-xs text-nexus-textSlate mt-1 leading-relaxed">Lower probability, but should be ruled out by a specialist.</p>
-                  </div>
-                </li>
+                {analysisResult.possible_conditions?.map((condition, idx) => (
+                  <li key={idx} className={`flex items-start gap-3 p-3.5 rounded-xl border shadow-sm transition-colors ${idx === 0 ? 'bg-white border-nexus-border hover:border-nexus-blue/30' : 'bg-nexus-bg/50 border-transparent'}`}>
+                    <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${idx === 0 ? 'bg-nexus-blue shadow-[0_0_8px_rgba(37,99,235,0.5)]' : 'bg-gray-300'}`}></div>
+                    <div>
+                      <p className={`text-sm font-bold ${idx === 0 ? 'text-nexus-textNavy' : 'text-gray-700'}`}>{condition}</p>
+                    </div>
+                  </li>
+                ))}
+                {(!analysisResult.possible_conditions || analysisResult.possible_conditions.length === 0) && (
+                   <li className="text-sm text-gray-500 italic">No specific conditions identified.</li>
+                )}
               </ul>
             </div>
 
@@ -208,8 +277,8 @@ const SymptomAnalysis = ({ setActiveView }) => {
                     <Stethoscope className="w-5 h-5 text-indigo-600" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-nexus-textNavy">Cardiologist</p>
-                    <p className="text-xs font-medium text-nexus-textSlate mt-0.5">For clinical rule-out</p>
+                    <p className="text-sm font-bold text-nexus-textNavy">{analysisResult.recommended_specialization || 'General Physician'}</p>
+                    <p className="text-xs font-medium text-nexus-textSlate mt-0.5">For clinical evaluation</p>
                   </div>
                 </div>
               </div>

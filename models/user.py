@@ -14,10 +14,6 @@ class User(db.Model):
     """Represents a patient or end-user in the platform."""
 
     __tablename__ = "users"
-    __table_args__ = (
-        db.Index("ix_users_email", "email", unique=True),
-        db.Index("ix_users_phone", "phone"),
-    )
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     full_name = db.Column(db.String(150), nullable=False, index=True)

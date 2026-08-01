@@ -26,7 +26,7 @@ class GeminiProvider(BaseProvider):
 
     def __init__(self, model_name: str | None = None, timeout: int = 30):
         self.api_key = os.getenv("GOOGLE_API_KEY")
-        self.model_name = model_name or os.getenv("GEMINI_MODEL", "gemini-1.5-flash")
+        self.model_name = model_name or os.getenv("GEMINI_MODEL", "gemini-flash-latest")
         self.timeout = timeout
         if not self.api_key:
             raise ProviderConfigurationError("GOOGLE_API_KEY is not configured")
@@ -45,7 +45,10 @@ class GeminiProvider(BaseProvider):
             response = requests.post(
                 "https://generativelanguage.googleapis.com/v1beta/models/"
                 f"{self.model_name}:generateContent?key={self.api_key}",
-                json={"contents": [{"parts": [{"text": prompt}]}]},
+                json={
+                    "contents": [{"parts": [{"text": prompt}]}],
+                    "generationConfig": {"responseMimeType": "application/json"},
+                },
                 timeout=self.timeout,
             )
             response.raise_for_status()
@@ -53,13 +56,29 @@ class GeminiProvider(BaseProvider):
             AILogger.log_event("provider_timeout", provider="gemini", error=str(exc))
             raise ProviderTimeoutError("Gemini request timed out") from exc
         except requests.RequestException as exc:
-            AILogger.log_event("provider_unavailable", provider="gemini", error=str(exc))
-            raise ProviderUnavailableError("Gemini provider unavailable") from exc
+            error_details = exc.response.text if hasattr(exc, "response") and exc.response is not None else str(exc)
+            AILogger.log_event("provider_unavailable", provider="gemini", error=error_details)
+            raise ProviderUnavailableError(f"Gemini provider unavailable: {error_details}") from exc
 
         try:
             payload = response.json()
-            text = payload["candidates"][0]["content"]["parts"][0]["text"]
-        except (KeyError, IndexError, TypeError) as exc:
+            candidates = payload.get("candidates") or []
+            if not candidates:
+                raise ProviderResponseError("Gemini returned no candidates")
+
+            content = candidates[0].get("content", {})
+            parts = content.get("parts") or []
+            if not parts:
+                raise ProviderResponseError("Gemini returned no content parts")
+
+            text = None
+            for part in parts:
+                if isinstance(part, dict) and isinstance(part.get("text"), str):
+                    text = part["text"]
+                    break
+            if text is None:
+                raise ProviderResponseError("Gemini returned an empty text response")
+        except (KeyError, IndexError, TypeError, AttributeError) as exc:
             AILogger.log_event("provider_invalid_response", provider="gemini", error=str(exc))
             raise ProviderResponseError("Gemini returned an invalid response") from exc
 

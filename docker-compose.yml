@@ -3,10 +3,10 @@ services:
   backend:
     build: .
     container_name: medipilot-backend
+    command: ["gunicorn", "-c", "gunicorn.conf.py", "app:create_app()"]
     env_file:
       - .env
     environment:
-      FLASK_ENV: production
       DATABASE_URL: mysql+pymysql://mediuser:medi123@mysql:3306/medipilot
       REDIS_URL: redis://redis:6379/0
     ports:
@@ -28,7 +28,7 @@ services:
       MYSQL_PASSWORD: medi123
       MYSQL_ROOT_PASSWORD: root123
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     networks:

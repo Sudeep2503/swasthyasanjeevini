@@ -1,6 +1,6 @@
 """AI analysis blueprint for clinical reasoning requests."""
 
-from flask import Blueprint, request
+from flask import Blueprint, request, current_app
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from ai.clinical_reasoning import ClinicalReasoningService
@@ -11,11 +11,12 @@ ai_bp = Blueprint("ai", __name__)
 
 
 @ai_bp.post("/analyze")
-@jwt_required()
+@jwt_required(optional=True)
 def analyze():
     """Analyze symptoms and return a structured AI reasoning response."""
     payload = request.get_json(silent=True) or {}
-    user_id = int(get_jwt_identity())
+    identity = get_jwt_identity()
+    user_id = int(identity) if identity else None
 
     try:
         service = ClinicalReasoningService()
@@ -24,7 +25,8 @@ def analyze():
         return error_response(str(exc), status=400)
     except AIProcessingError as exc:
         return error_response(str(exc), status=500)
-    except Exception as exc:  # pragma: no cover - defensive fallback
-        return error_response("Unable to process analysis request", status=500)
+    except Exception as e:
+        current_app.logger.error(f"Analysis request failed: {str(e)}", exc_info=True)
+        return error_response(f"Unable to process analysis request: {str(e)}", status=500)
 
     return success_response("AI analysis completed successfully", data=result, status=200)

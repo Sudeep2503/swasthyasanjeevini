@@ -13,7 +13,6 @@ class Appointment(db.Model):
     __table_args__ = (
         db.Index("ix_appointments_user_date", "user_id", "appointment_date"),
         db.Index("ix_appointments_doctor_date", "doctor_id", "appointment_date"),
-        db.Index("ix_appointments_status", "status"),
     )
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)

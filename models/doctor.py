@@ -13,10 +13,6 @@ class Doctor(db.Model):
     """Represents a licensed medical professional."""
 
     __tablename__ = "doctors"
-    __table_args__ = (
-        db.Index("ix_doctors_specialization", "specialization"),
-        db.Index("ix_doctors_city", "city"),
-    )
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     full_name = db.Column(db.String(150), nullable=False, index=True)

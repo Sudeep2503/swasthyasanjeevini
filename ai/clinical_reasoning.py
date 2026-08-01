@@ -16,10 +16,12 @@ from ai.providers.provider_factory import ProviderFactory
 from ai.response_formatter import ResponseFormatter
 from ai.risk_analyzer import RiskAnalyzer
 from ai.symptom_processor import SymptomProcessor
+from ai.constants import DEFAULT_SPECIALIZATION, DEFAULT_TESTS, EMERGENCY_KEYWORDS
 from app.extensions import db
 from models.ai_symptom_analysis import AISymptomAnalysis
 from models.allergy import Allergy
 from models.medication import Medication
+from models.user import User
 
 
 logger = logging.getLogger(__name__)
@@ -37,7 +39,7 @@ class ClinicalReasoningService:
         self.explanation_generator = ExplanationGenerator()
         self.response_formatter = ResponseFormatter()
 
-    def analyze(self, payload: dict[str, Any], user_id: int) -> dict[str, Any]:
+    def analyze(self, payload: dict[str, Any], user_id: int | None) -> dict[str, Any]:
         """Execute the full analysis pipeline and persist the result."""
         started_at = time.time()
 
@@ -98,32 +100,43 @@ class ClinicalReasoningService:
         }
 
         prompt = PromptBuilder.build(provider_context)
-        provider = ProviderFactory.create_provider()
         try:
+            provider = ProviderFactory.create_provider()
             provider_response = provider.generate_response(prompt)
         except ProviderError as exc:
-            raise AIProcessingError(str(exc)) from exc
+            logger.warning("AI provider unavailable, using local fallback guidance", exc_info=True)
+            provider_response = None
 
-        response = self.response_formatter.format_result(
-            risk_level=provider_response.get("risk_level", risk_result["risk_level"]),
-            confidence_score=int(provider_response.get("confidence_score", confidence_score)),
-            possible_conditions=provider_response.get("possible_conditions", ["Possible clinical concern"]),
-            recommended_specialization=provider_response.get("recommended_specialization", DEFAULT_SPECIALIZATION),
-            recommended_tests=provider_response.get("recommended_tests", DEFAULT_TESTS),
-            emergency_detected=bool(provider_response.get("emergency_detected", risk_result["emergency_detected"])),
-            reasoning=reasoning,
-            explanation=provider_response.get("explanation", explanation),
-        )
+        if provider_response is None:
+            response = self._build_fallback_response(
+                symptoms=normalized_symptoms["symptoms"],
+                risk_result=risk_result,
+                confidence_score=confidence_score,
+                reasoning=reasoning,
+                explanation=explanation,
+            )
+        else:
+            response = self.response_formatter.format_result(
+                risk_level=provider_response.get("risk_level", risk_result["risk_level"]),
+                confidence_score=int(provider_response.get("confidence_score", confidence_score)),
+                possible_conditions=provider_response.get("possible_conditions", ["Possible clinical concern"]),
+                recommended_specialization=provider_response.get("recommended_specialization", DEFAULT_SPECIALIZATION),
+                recommended_tests=provider_response.get("recommended_tests", DEFAULT_TESTS),
+                emergency_detected=bool(provider_response.get("emergency_detected", risk_result["emergency_detected"])),
+                reasoning=reasoning,
+                explanation=provider_response.get("explanation", explanation),
+            )
 
-        self._persist_analysis(
-            user_id=user_id,
-            symptoms=normalized_symptoms["symptoms"],
-            risk_level=response["risk_level"],
-            confidence_score=response["confidence_score"],
-            explanation=explanation,
-            emergency_detected=response["emergency_detected"],
-            processing_time=(time.time() - started_at) * 1000,
-        )
+        if user_id is not None:
+            self._persist_analysis(
+                user_id=user_id,
+                symptoms=normalized_symptoms["symptoms"],
+                risk_level=response["risk_level"],
+                confidence_score=response["confidence_score"],
+                explanation=response["ai_explanation"],
+                emergency_detected=response["emergency_detected"],
+                processing_time=(time.time() - started_at) * 1000,
+            )
 
         logger.info(
             "AI analysis completed",
@@ -135,6 +148,51 @@ class ClinicalReasoningService:
             },
         )
         return response
+
+    def _build_fallback_response(
+        self,
+        symptoms: list[str],
+        risk_result: dict[str, Any],
+        confidence_score: int,
+        reasoning: dict[str, Any],
+        explanation: str,
+    ) -> dict[str, Any]:
+        """Return a local rule-based response when the provider is unavailable."""
+        symptom_text = " ".join(s.lower() for s in symptoms)
+        possible_conditions: list[str] = ["Possible clinical concern"]
+        recommended_tests = list(DEFAULT_TESTS)
+        recommended_specialization = DEFAULT_SPECIALIZATION
+
+        if any(keyword in symptom_text for keyword in EMERGENCY_KEYWORDS):
+            possible_conditions = ["Possible emergency concern requiring urgent evaluation"]
+            recommended_tests = ["Immediate clinical assessment", "Relevant emergency diagnostics"]
+            recommended_specialization = "Emergency Medicine"
+        elif any(keyword in symptom_text for keyword in ["headache", "migraine", "dizziness"]):
+            possible_conditions = ["Possible neurological or headache-related condition"]
+            recommended_tests = ["Basic blood work", "Routine clinical evaluation", "Neurological assessment if symptoms persist"]
+            recommended_specialization = "Neurology"
+        elif any(keyword in symptom_text for keyword in ["cough", "fever", "sore throat", "flu", "cold"]):
+            possible_conditions = ["Possible infectious or respiratory condition"]
+            recommended_tests = ["Basic blood work", "Routine clinical evaluation", "Respiratory assessment if needed"]
+            recommended_specialization = "General Physician"
+        elif any(keyword in symptom_text for keyword in ["abdominal", "stomach", "vomiting", "diarrhea"]):
+            possible_conditions = ["Possible gastrointestinal concern"]
+            recommended_tests = ["Basic blood work", "Routine clinical evaluation", "Stool or abdominal assessment if indicated"]
+            recommended_specialization = "Gastroenterology"
+
+        fallback_explanation = (
+            f"{explanation} Local fallback guidance was used because the AI provider was unavailable."
+        )
+        return self.response_formatter.format_result(
+            risk_level=risk_result["risk_level"],
+            confidence_score=max(60, min(95, confidence_score + 5)),
+            possible_conditions=possible_conditions,
+            recommended_specialization=recommended_specialization,
+            recommended_tests=recommended_tests,
+            emergency_detected=bool(risk_result["emergency_detected"]),
+            reasoning=reasoning,
+            explanation=fallback_explanation,
+        )
 
     def _validate(self, payload: dict[str, Any]) -> None:
         """Validate the request payload before processing."""
@@ -175,6 +233,14 @@ class ClinicalReasoningService:
         processing_time: float,
     ) -> None:
         """Store the completed analysis result in the AI symptom analysis table."""
+        if user_id is None:
+            logger.warning("Skipping analysis persistence because user_id is None")
+            return
+
+        if User.query.get(user_id) is None:
+            logger.warning("Skipping analysis persistence because user_id %s does not exist", user_id)
+            return
+
         analysis = AISymptomAnalysis(
             user_id=user_id,
             symptoms=",".join(symptoms),

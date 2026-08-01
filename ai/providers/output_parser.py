@@ -12,8 +12,17 @@ class OutputParser:
     @staticmethod
     def parse(response_text: str) -> dict[str, Any]:
         """Parse JSON text and validate the expected output contract."""
+        if not isinstance(response_text, str):
+            raise ProviderResponseError("Provider returned a non-string response")
+
+        cleaned_text = response_text.strip()
+        if cleaned_text.startswith("```") and cleaned_text.endswith("```"):
+            cleaned_text = cleaned_text.strip("`\n")
+            if cleaned_text.startswith("json"):
+                cleaned_text = cleaned_text[4:].strip()
+
         try:
-            data = json.loads(response_text)
+            data = json.loads(cleaned_text)
         except json.JSONDecodeError as exc:
             raise ProviderResponseError("Provider returned invalid JSON") from exc
 
