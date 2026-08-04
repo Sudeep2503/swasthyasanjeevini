@@ -4,11 +4,18 @@ import { Send, Activity, Stethoscope, ChevronRight, Bot, User, ShieldAlert } fro
 const SymptomAnalysis = ({ setActiveView }) => {
   const [inputText, setInputText] = useState('');
   const [messages, setMessages] = useState([
-    { id: 1, sender: 'ai', text: 'Hello Sudeep. I am Nexus AI. Please describe the symptoms you are experiencing today in as much detail as possible.' }
+    { id: 1, sender: 'ai', text: 'Welcome to Nexus Health. Share how you are feeling and I’ll help by suggesting what you should consider next.' }
   ]);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [hasResult, setHasResult] = useState(false);
   const [analysisResult, setAnalysisResult] = useState(null);
+
+  const symptomShortcuts = [
+    'Chest discomfort',
+    'Headache',
+    'Stomach pain',
+    'Sore throat',
+  ];
 
   const isGreetingMessage = (text) => {
     const normalized = text.trim().toLowerCase();
@@ -28,11 +35,17 @@ const SymptomAnalysis = ({ setActiveView }) => {
     }) && normalized.split(' ').length <= 3;
   };
 
-  const handleSend = async () => {
-    if (!inputText.trim()) return;
+  const handleQuickSymptom = (symptom) => {
+    setInputText(symptom);
+    handleSend(symptom);
+  };
+
+  const handleSend = async (text = inputText) => {
+    const trimmedText = text.trim();
+    if (!trimmedText) return;
     
     // Add user message
-    const userText = inputText;
+    const userText = trimmedText;
     const newUserMsg = { id: Date.now(), sender: 'user', text: userText };
     setMessages(prev => [...prev, newUserMsg]);
     setInputText('');
@@ -41,8 +54,8 @@ const SymptomAnalysis = ({ setActiveView }) => {
       setMessages(prev => [...prev, {
         id: Date.now(),
         sender: 'ai',
-        text: 'Hi there! I’m Nexus AI. Tell me how you are feeling or describe any symptoms you have, and I’ll help you analyze them.',
-      }] );
+        text: 'Hello! I’m Nexus Health Assistant. Share what you are feeling and I’ll help you understand the next best step.',
+      }]);
       setHasResult(false);
       return;
     }
@@ -154,11 +167,26 @@ const SymptomAnalysis = ({ setActiveView }) => {
 
         {/* Chat Input */}
         <div className="p-4 bg-white border-t border-nexus-border shrink-0">
-          <div className="relative shadow-sm rounded-xl">
+          <div className="mb-4">
+            <p className="text-sm font-semibold text-nexus-textNavy mb-3">Try one of these:</p>
+            <div className="flex flex-wrap gap-2">
+              {symptomShortcuts.map((shortcut) => (
+                <button
+                  key={shortcut}
+                  onClick={() => handleQuickSymptom(shortcut)}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:-translate-y-0.5 hover:border-nexus-blue hover:bg-nexus-blue/10"
+                >
+                  {shortcut}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative shadow-sm rounded-xl overflow-hidden border border-transparent bg-gradient-to-r from-white via-slate-50 to-white">
             <textarea
-              className="w-full bg-white border border-nexus-border rounded-xl p-4 pr-16 resize-none focus:outline-none focus:ring-2 focus:ring-nexus-blue/50 focus:border-nexus-blue text-sm text-nexus-textNavy placeholder:text-gray-400 transition-all shadow-inner"
+              className="w-full bg-transparent border border-nexus-border rounded-xl p-4 pr-16 resize-none focus:outline-none focus:ring-2 focus:ring-nexus-blue/50 focus:border-nexus-blue text-sm text-nexus-textNavy placeholder:text-gray-400 transition-all shadow-inner"
               rows={3}
-              placeholder="E.g., I've been feeling a sharp pain in my chest when I take deep breaths..."
+              placeholder="Describe what’s bothering you..."
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={(e) => {
@@ -171,13 +199,13 @@ const SymptomAnalysis = ({ setActiveView }) => {
             <button 
               onClick={handleSend}
               disabled={!inputText.trim() || isAnalyzing}
-              className="absolute bottom-4 right-4 bg-nexus-blue text-white p-2.5 rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg active:scale-95"
+              className="absolute bottom-4 right-4 bg-nexus-blue text-white p-2.5 rounded-lg hover:bg-blue-700 transition-transform duration-200 disabled:opacity-50 disabled:cursor-not-allowed shadow-md hover:shadow-lg active:scale-95"
             >
               <Send className="w-4 h-4 ml-0.5" />
             </button>
           </div>
           <p className="text-xs text-center text-nexus-textSlate mt-3 font-medium">
-            NexusHealth AI is for informational purposes and is not a substitute for professional medical diagnosis.
+            Nexus Health Assistant is here to help you understand symptoms, but it’s not a medical diagnosis.
           </p>
         </div>
       </div>

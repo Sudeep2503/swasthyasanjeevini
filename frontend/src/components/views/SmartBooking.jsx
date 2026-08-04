@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Zap, Star, MapPin, Flame, Calendar, ChevronRight, Search } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const doctors = [
   {
@@ -71,11 +72,17 @@ const SmartBooking = () => {
             </div>
           </div>
           
-          <div className="grid grid-cols-1 gap-5">
+          <motion.div 
+            variants={{ show: { transition: { staggerChildren: 0.08 } } }}
+            initial="hidden" animate="show"
+            className="grid grid-cols-1 gap-5"
+          >
             {doctors.map((doctor) => (
-              <div 
+              <motion.div 
                 key={doctor.id} 
-                className={`bg-white rounded-xl border ${doctor.isTopPick ? 'border-nexus-blue shadow-[0_4px_20px_-4px_rgba(37,99,235,0.15)] relative overflow-hidden' : 'border-nexus-border shadow-sm'} p-6 transition-all hover:shadow-md`}
+                variants={{ hidden: { opacity: 0, y: 15 }, show: { opacity: 1, y: 0 } }}
+                whileHover={{ y: -4, scale: 1.01 }}
+                className={`bg-white rounded-xl border ${doctor.isTopPick ? 'border-nexus-blue shadow-[0_4px_20px_-4px_rgba(37,99,235,0.15)] relative overflow-hidden hover:shadow-[0_8px_30px_-4px_rgba(37,99,235,0.25)]' : 'border-nexus-border shadow-sm hover:shadow-md hover:border-nexus-blue/50'} p-6 transition-all duration-300`}
               >
                 {/* Top Pick Highlight Border */}
                 {doctor.isTopPick && (
@@ -127,25 +134,25 @@ const SmartBooking = () => {
                           </p>
                           <p className="text-xs font-semibold text-nexus-textSlate">{doctor.smartSlot.reason}</p>
                         </div>
-                        <button className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-lg text-sm transition-all shadow-md active:scale-[0.98]">
+                        <motion.button whileTap={{ scale: 0.96 }} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2.5 rounded-lg text-sm transition-all shadow-md">
                           Book This Slot Immediately
-                        </button>
+                        </motion.button>
                       </div>
                     ) : (
                       <div className="flex flex-col h-full justify-center gap-3">
-                        <button className="w-full bg-nexus-softBlue text-nexus-blue hover:bg-blue-100 font-bold py-2.5 rounded-lg text-sm transition-colors border border-blue-200">
+                        <motion.button whileTap={{ scale: 0.96 }} className="w-full bg-nexus-softBlue text-nexus-blue hover:bg-blue-100 font-bold py-2.5 rounded-lg text-sm transition-colors border border-blue-200">
                           View Profile
-                        </button>
-                        <button className="w-full bg-white text-nexus-textNavy border border-nexus-border hover:bg-gray-50 font-bold py-2.5 rounded-lg text-sm transition-colors shadow-sm">
+                        </motion.button>
+                        <motion.button whileTap={{ scale: 0.96 }} className="w-full bg-white text-nexus-textNavy border border-nexus-border hover:bg-gray-50 font-bold py-2.5 rounded-lg text-sm transition-colors shadow-sm">
                           Check Availability
-                        </button>
+                        </motion.button>
                       </div>
                     )}
                   </div>
                 </div>
-              </div>
+              </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
 
         {/* Right Sidebar - Standard Booking */}
@@ -198,10 +205,10 @@ const SmartBooking = () => {
               </div>
             </div>
 
-            <button className="w-full bg-nexus-blue text-white py-3.5 rounded-xl font-bold text-sm hover:bg-blue-700 transition-all shadow-md active:scale-[0.98] flex items-center justify-center gap-2">
+            <motion.button whileTap={{ scale: 0.96 }} className="w-full bg-nexus-blue text-white py-3.5 rounded-xl font-bold text-sm hover:bg-blue-700 transition-all shadow-md flex items-center justify-center gap-2">
               Find Available Slots
               <ChevronRight className="w-4 h-4" />
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>

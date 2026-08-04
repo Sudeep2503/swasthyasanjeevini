@@ -1,5 +1,6 @@
 import React from 'react';
 import { LayoutDashboard, Stethoscope, CalendarCheck, FileText, BrainCircuit } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const navItems = [
   { name: 'Dashboard', icon: LayoutDashboard },
@@ -12,7 +13,7 @@ const navItems = [
 const Sidebar = ({ activeView, setActiveView }) => {
   return (
     <aside className="w-64 bg-white border-r border-nexus-border flex flex-col justify-between py-6">
-      <nav className="flex-col gap-2 px-4 flex">
+      <nav className="flex-col gap-2 px-4 flex relative">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeView === item.name;
@@ -21,15 +22,22 @@ const Sidebar = ({ activeView, setActiveView }) => {
             <button
               key={item.name}
               onClick={() => setActiveView(item.name)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all w-full text-left
+              className={`relative flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors w-full text-left
                 ${isActive 
-                  ? 'bg-nexus-softBlue text-nexus-blue shadow-sm' 
-                  : 'text-nexus-textSlate hover:bg-nexus-bg hover:text-nexus-textNavy'
+                  ? 'text-nexus-blue' 
+                  : 'text-nexus-textSlate hover:text-nexus-textNavy'
                 }
               `}
             >
-              <Icon className={`w-5 h-5 ${isActive ? 'text-nexus-blue' : 'text-nexus-textSlate'}`} />
-              {item.name}
+              {isActive && (
+                <motion.div
+                  layoutId="activeTabIndicator"
+                  className="absolute inset-0 bg-nexus-softBlue shadow-sm rounded-lg"
+                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                />
+              )}
+              <Icon className={`w-5 h-5 relative z-10 transition-colors ${isActive ? 'text-nexus-blue' : 'text-nexus-textSlate'}`} />
+              <span className="relative z-10">{item.name}</span>
             </button>
           );
         })}

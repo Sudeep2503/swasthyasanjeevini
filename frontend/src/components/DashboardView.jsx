@@ -1,5 +1,6 @@
 import React from 'react';
 import { Activity, Heart, Scale, Droplet, Moon, Sparkles, Calendar, Clock, ArrowRight, AlertTriangle, ChevronRight } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 const DashboardView = () => {
   return (
@@ -8,7 +9,10 @@ const DashboardView = () => {
       <div className="lg:col-span-7 flex flex-col gap-6">
         
         {/* Health Overview Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:shadow-md transition-shadow">
+        <motion.div 
+          whileHover={{ y: -4, scale: 1.01 }}
+          className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:shadow-xl hover:shadow-blue-500/10 hover:border-blue-300 transition-all duration-300"
+        >
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold text-slate-900">Health Overview</h2>
             <button className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center gap-1 transition-colors">
@@ -20,6 +24,11 @@ const DashboardView = () => {
             {/* Metric Gauge */}
             <div className="flex flex-col items-center justify-center bg-slate-50 p-6 rounded-2xl border border-slate-100 flex-1">
               <div className="relative w-32 h-32 flex items-center justify-center mb-4">
+                <motion.div
+                  className="absolute inset-0 rounded-full border-[6px] border-blue-400"
+                  animate={{ scale: [1, 1.15, 1], opacity: [0.3, 0, 0.3] }}
+                  transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                />
                 <svg className="w-full h-full transform -rotate-90 absolute inset-0">
                   <circle cx="64" cy="64" r="56" stroke="#e2e8f0" strokeWidth="12" fill="none" />
                   <circle cx="64" cy="64" r="56" stroke="#2563eb" strokeWidth="12" fill="none" strokeDasharray="351.8" strokeDashoffset="28" strokeLinecap="round" className="transition-all duration-1000 ease-out" />
@@ -95,10 +104,13 @@ const DashboardView = () => {
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Nutrition & Lifestyle Intelligence Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:shadow-md transition-shadow">
+        <motion.div 
+          whileHover={{ y: -4, scale: 1.01 }}
+          className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:shadow-xl hover:shadow-blue-500/10 hover:border-blue-300 transition-all duration-300"
+        >
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-xl font-bold text-slate-900">Lifestyle Intelligence</h2>
           </div>
@@ -143,7 +155,7 @@ const DashboardView = () => {
                 </div>
              </div>
           </div>
-        </div>
+        </motion.div>
 
       </div>
 
@@ -151,7 +163,10 @@ const DashboardView = () => {
       <div className="lg:col-span-5 flex flex-col gap-6">
         
         {/* AI Risk Forecast Engine Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col hover:shadow-md transition-shadow">
+        <motion.div 
+          whileHover={{ y: -4, scale: 1.01 }}
+          className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col hover:shadow-xl hover:shadow-blue-500/10 hover:border-blue-300 transition-all duration-300"
+        >
           <div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-5 text-white flex items-center gap-3">
             <Sparkles className="w-6 h-6 text-blue-200 animate-pulse" />
             <h2 className="text-lg font-bold tracking-wide">AI Health Prediction Engine</h2>
@@ -172,10 +187,13 @@ const DashboardView = () => {
               <Activity className="w-10 h-10 text-red-400 opacity-60" />
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Upcoming Appointment Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 relative overflow-hidden hover:shadow-md transition-shadow">
+        <motion.div 
+          whileHover={{ y: -4, scale: 1.01 }}
+          className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 relative overflow-hidden hover:shadow-xl hover:shadow-blue-500/10 hover:border-blue-300 transition-all duration-300"
+        >
           <div className="absolute -top-4 -right-4 p-4 opacity-5 transform rotate-12 pointer-events-none">
             <Calendar className="w-32 h-32" />
           </div>
@@ -204,11 +222,14 @@ const DashboardView = () => {
               </div>
             </div>
 
-            <button className="w-full mt-2 bg-white border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-bold py-3 rounded-xl transition-all shadow-sm active:scale-95 flex items-center justify-center gap-2">
+            <motion.button 
+              whileTap={{ scale: 0.96 }}
+              className="w-full mt-2 bg-white border-2 border-slate-200 hover:border-blue-600 hover:bg-blue-50 hover:text-blue-700 text-slate-700 font-bold py-3 rounded-xl transition-all shadow-sm flex items-center justify-center gap-2"
+            >
               View Booking Details <ArrowRight className="w-4 h-4" />
-            </button>
+            </motion.button>
           </div>
-        </div>
+        </motion.div>
 
       </div>
     </div>

@@ -1,19 +1,27 @@
 import React from 'react';
 import { Phone, Navigation, MapPin, Users, X, AlertTriangle, PhoneCall } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const EmergencyModal = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-300">
-      {/* Dark Red Glassmorphism Backdrop */}
-      <div 
-        className="absolute inset-0 bg-red-950/80 backdrop-blur-md"
-        onClick={onClose}
-      ></div>
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+          {/* Dark Red Glassmorphism Backdrop */}
+          <motion.div 
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="absolute inset-0 bg-red-950/80 backdrop-blur-md"
+            onClick={onClose}
+          />
 
-      {/* Modal Card */}
-      <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl relative z-10 overflow-hidden flex flex-col max-h-[95vh] animate-in zoom-in-95 duration-300 border-2 border-red-500/50">
+          {/* Modal Card */}
+          <motion.div 
+            initial={{ scale: 0.9, opacity: 0, y: 20 }} 
+            animate={{ scale: 1, opacity: 1, y: 0 }} 
+            exit={{ scale: 0.9, opacity: 0 }} 
+            transition={{ type: "spring", damping: 25, stiffness: 300 }}
+            className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl relative z-10 overflow-hidden flex flex-col max-h-[95vh] border-2 border-red-500/50"
+          >
         
         {/* Header */}
         <div className="bg-red-600 text-white p-5 flex items-center justify-between border-b-4 border-red-800">
@@ -35,22 +43,22 @@ const EmergencyModal = ({ isOpen, onClose }) => {
           
           {/* Quick Actions Row */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <button className="flex flex-col items-center justify-center gap-3 bg-red-50 hover:bg-red-100 border-2 border-red-200 text-red-700 p-5 rounded-xl transition-all shadow-sm hover:shadow-md active:scale-95">
+            <motion.button whileTap={{ scale: 0.96 }} className="flex flex-col items-center justify-center gap-3 bg-red-50 hover:bg-red-100 border-2 border-red-200 text-red-700 p-5 rounded-xl transition-all shadow-[0_0_15px_rgba(239,68,68,0.5)] hover:shadow-[0_0_25px_rgba(239,68,68,0.6)] animate-[pulse_2s_ease-in-out_infinite]">
               <Phone className="w-8 h-8" />
               <span className="font-bold text-sm">Call Ambulance</span>
-            </button>
-            <button className="flex flex-col items-center justify-center gap-3 bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-700 p-5 rounded-xl transition-all shadow-sm hover:shadow-md active:scale-95">
+            </motion.button>
+            <motion.button whileTap={{ scale: 0.96 }} className="flex flex-col items-center justify-center gap-3 bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 text-blue-700 p-5 rounded-xl transition-all shadow-sm hover:shadow-md">
               <MapPin className="w-8 h-8" />
               <span className="font-bold text-sm">Nearest Hospitals</span>
-            </button>
-            <button className="flex flex-col items-center justify-center gap-3 bg-green-50 hover:bg-green-100 border-2 border-green-200 text-green-700 p-5 rounded-xl transition-all shadow-sm hover:shadow-md active:scale-95">
+            </motion.button>
+            <motion.button whileTap={{ scale: 0.96 }} className="flex flex-col items-center justify-center gap-3 bg-green-50 hover:bg-green-100 border-2 border-green-200 text-green-700 p-5 rounded-xl transition-all shadow-sm hover:shadow-md">
               <Navigation className="w-8 h-8" />
               <span className="font-bold text-sm">Share Location</span>
-            </button>
-            <button className="flex flex-col items-center justify-center gap-3 bg-purple-50 hover:bg-purple-100 border-2 border-purple-200 text-purple-700 p-5 rounded-xl transition-all shadow-sm hover:shadow-md active:scale-95">
+            </motion.button>
+            <motion.button whileTap={{ scale: 0.96 }} className="flex flex-col items-center justify-center gap-3 bg-purple-50 hover:bg-purple-100 border-2 border-purple-200 text-purple-700 p-5 rounded-xl transition-all shadow-sm hover:shadow-md">
               <Users className="w-8 h-8" />
               <span className="font-bold text-sm text-center leading-tight">Notify Family</span>
-            </button>
+            </motion.button>
           </div>
 
           {/* Active Intervention Section */}
@@ -126,7 +134,10 @@ const EmergencyModal = ({ isOpen, onClose }) => {
         </div>
 
       </div>
-    </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
   );
 };
 
